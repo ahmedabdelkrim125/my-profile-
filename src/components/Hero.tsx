@@ -502,7 +502,7 @@ export default function Hero() {
                   style={{ animation: "floatY 6s ease-in-out infinite" }}
                 >
                   <img
-                    src="/project-images/profile.png"
+                    src={`${import.meta.env.BASE_URL}project-images/profile.png`}
                     alt={t.hero.name}
                     className="h-full w-full object-cover"
                   />
