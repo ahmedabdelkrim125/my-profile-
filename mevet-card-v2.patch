@@ -1,0 +1,388 @@
+diff --git a/src/components/Projects.tsx b/src/components/Projects.tsx
+index e36ffba..6e5fc4b 100644
+--- a/src/components/Projects.tsx
++++ b/src/components/Projects.tsx
+@@ -1,4 +1,6 @@
+-import { Github, ExternalLink, Award, Clock, Star, Lock } from "lucide-react";
++import { useEffect, useState } from "react";
++import { createPortal } from "react-dom";
++import { Github, ExternalLink, Award, Clock, Star, Lock, Layers, X } from "lucide-react";
+ import { useApp } from "@/context/AppContext";
+ import { Reveal } from "@/components/Reveal";
+ import { useTilt } from "@/components/effects";
+@@ -12,9 +14,15 @@ interface Project {
+   status?: "coming-soon";
+   award?: boolean;
+   confidential?: boolean;
++  details?: boolean;
+ }
+ 
+ const projects: Project[] = [
++  {
++    id: "mevet",
++    image: `${import.meta.env.BASE_URL}project-images/mevet/board_01.webp`,
++    details: true,
++  },
+   {
+     id: "alamashi",
+     image: `${import.meta.env.BASE_URL}project-images/d7f763234516587.68c4ab6fa94ff_(1).jpg`,
+@@ -54,6 +62,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
+   ] as { name: string; type: string; desc: string; tags: string[]; award?: string };
+   const { ref, transform, glarePos, handleMove, handleLeave } =
+     useTilt<HTMLDivElement>(6);
++  const [open, setOpen] = useState(false);
+ 
+   return (
+     <Reveal delay={index * 80} variant="scale">
+@@ -61,7 +70,17 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
+         ref={ref}
+         onMouseMove={handleMove}
+         onMouseLeave={handleLeave}
+-        className="group flex h-full flex-col overflow-hidden rounded-2xl glass card-hover"
++        onClick={project.details ? () => setOpen(true) : undefined}
++        onKeyDown={
++          project.details
++            ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpen(true))
++            : undefined
++        }
++        role={project.details ? "button" : undefined}
++        tabIndex={project.details ? 0 : undefined}
++        className={`group flex h-full flex-col overflow-hidden rounded-2xl glass card-hover ${
++          project.details ? "cursor-pointer" : ""
++        }`}
+         style={{ transform, transition: "transform 0.3s ease-out" }}
+       >
+         <div className="relative aspect-[16/10] overflow-hidden">
+@@ -112,7 +131,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
+         </div>
+ 
+         <div className="flex flex-1 flex-col p-4">
+-          <p className="text-xs leading-relaxed text-ink-600 dark:text-ink-400">
++          <p className={`text-xs leading-relaxed text-ink-600 dark:text-ink-400 ${project.details ? "line-clamp-4" : ""}`}>
+             {item.desc}
+           </p>
+ 
+@@ -126,7 +145,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
+           )}
+ 
+           <div className="mt-3 flex flex-wrap gap-1.5">
+-            {item.tags.map((tag, ti) => (
++            {item.tags.slice(0, 6).map((tag, ti) => (
+               <span
+                 key={tag}
+                 className="rounded-full border border-ink-200 bg-ink-50 px-2 py-0.5 text-[0.65rem] font-medium text-ink-600 transition-all hover:border-brand-400 hover:text-brand-600 dark:border-ink-700 dark:bg-ink-800/50 dark:text-ink-400"
+@@ -140,6 +159,12 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
+           </div>
+ 
+           <div className="mt-auto pt-4 flex gap-2">
++            {project.details && (
++              <span className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white transition-all group-hover:-translate-y-0.5 group-hover:shadow-lg">
++                <Layers className="h-3.5 w-3.5" />
++                {t.projects.viewDetails}
++              </span>
++            )}
+             {project.github && (
+               <a
+                 href={project.github}
+@@ -177,12 +202,13 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
+           </div>
+         </div>
+       </div>
++      {open && <MeVetModal onClose={() => setOpen(false)} />}
+     </Reveal>
+   );
+ }
+ 
+ 
+-/* ─── MeVet: featured project with stacked image gallery ─── */
++/* ─── MeVet: details modal with stacked image gallery ─── */
+ // Put your Behance case-study URL here (button is hidden while empty)
+ const MEVET_BEHANCE_URL = "";
+ 
+@@ -198,86 +224,111 @@ function BehanceIcon({ className }: { className?: string }) {
+   );
+ }
+ 
+-function FeaturedProject() {
+-  const { t, lang, isRTL } = useApp();
++function MeVetModal({ onClose }: { onClose: () => void }) {
++  const { t, isRTL } = useApp();
+   const item = t.projects.items.mevet;
+ 
+-  return (
+-    <div className="group grid overflow-hidden rounded-3xl glass lg:grid-cols-2">
+-      <div className="relative flex items-center bg-gradient-to-br from-[#0B2A4F] via-[#0f3a66] to-[#1F8B67]">
+-        <div className="absolute start-4 top-4 z-30 flex items-center gap-1 rounded-full bg-amber-400/90 px-2.5 py-1 text-[0.65rem] font-bold text-ink-900 shadow-md">
+-          <Star className="h-3.5 w-3.5" />
+-          {t.projects.featured}
+-        </div>
+-        <div className="w-full">
+-        <ImageStack
+-          images={mevetImages.map((src, i) => ({ src, alt: `${item.name} ${i + 1}` }))}
+-          prevLabel={t.projects.prev}
+-          nextLabel={t.projects.next}
+-          isRTL={isRTL}
+-        />
+-        </div>
+-      </div>
++  useEffect(() => {
++    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
++    const prevOverflow = document.body.style.overflow;
++    document.body.style.overflow = "hidden";
++    window.addEventListener("keydown", onKey);
++    return () => {
++      window.removeEventListener("keydown", onKey);
++      document.body.style.overflow = prevOverflow;
++    };
++  }, [onClose]);
+ 
+-      <div className="flex flex-col p-5 sm:p-7">
+-        <p className="text-xs font-medium text-brand-500">{item.type}</p>
+-        <h3 className="mt-1 font-display text-2xl font-extrabold text-ink-900 dark:text-white">
+-          {item.name}
+-        </h3>
+-        <p className="mt-2 text-sm leading-relaxed text-ink-600 dark:text-ink-400">{item.desc}</p>
++  return createPortal(
++    <div
++      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
++      onClick={(e) => {
++        e.stopPropagation();
++        if (e.target === e.currentTarget) onClose();
++      }}
++      role="dialog"
++      aria-modal="true"
++      aria-label={item.name}
++      dir={isRTL ? "rtl" : "ltr"}
++    >
++      <div className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl bg-white shadow-2xl dark:bg-ink-900">
++        <button
++          type="button"
++          onClick={onClose}
++          aria-label={t.projects.close}
++          className="absolute end-3 top-3 z-10 rounded-full border border-ink-200 bg-white/90 p-1.5 text-ink-700 transition hover:bg-ink-100 dark:border-white/10 dark:bg-ink-800 dark:text-white"
++        >
++          <X className="h-4 w-4" />
++        </button>
+ 
+-        <div className="mt-4 grid gap-3">
+-          <div className="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-500/20 dark:bg-red-500/10">
+-            <p className="text-xs font-bold text-red-700 dark:text-red-400">
+-              {t.projects.problemLabel}
+-            </p>
+-            <p className="mt-1 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
+-              {item.problem}
+-            </p>
+-          </div>
+-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+-            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+-              {t.projects.solutionLabel}
+-            </p>
+-            <p className="mt-1 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
+-              {item.solution}
++        <div className="grid items-center gap-2 lg:grid-cols-2">
++          <ImageStack
++            images={mevetImages.map((src, i) => ({ src, alt: `${item.name} ${i + 1}` }))}
++            prevLabel={t.projects.prev}
++            nextLabel={t.projects.next}
++            isRTL={isRTL}
++          />
++
++          <div className="flex flex-col p-5 sm:p-7 lg:pe-10">
++            <p className="text-xs font-medium text-brand-500">{item.type}</p>
++            <h3 className="mt-1 font-display text-2xl font-extrabold text-ink-900 dark:text-white">
++              {item.name}
++            </h3>
++            <p className="mt-2 text-sm leading-relaxed text-ink-600 dark:text-ink-400">
++              {item.desc}
+             </p>
+-          </div>
+-        </div>
+ 
+-        <p className="mt-4 text-xs font-semibold text-ink-700 dark:text-ink-300">
+-          {t.projects.stackLabel}
+-        </p>
+-        <div className="mt-2 flex flex-wrap gap-1.5">
+-          {item.tags.map((tag) => (
+-            <span
+-              key={tag}
+-              className="rounded-full border border-ink-200 bg-ink-50 px-2 py-0.5 text-[0.65rem] font-medium text-ink-600 transition-all hover:border-brand-400 hover:text-brand-600 dark:border-ink-700 dark:bg-ink-800/50 dark:text-ink-400"
+-            >
+-              {tag}
+-            </span>
+-          ))}
+-        </div>
++            <div className="mt-4 grid gap-3">
++              <div className="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-500/20 dark:bg-red-500/10">
++                <p className="text-xs font-bold text-red-700 dark:text-red-400">
++                  {t.projects.problemLabel}
++                </p>
++                <p className="mt-1 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
++                  {item.problem}
++                </p>
++              </div>
++              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
++                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
++                  {t.projects.solutionLabel}
++                </p>
++                <p className="mt-1 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
++                  {item.solution}
++                </p>
++              </div>
++            </div>
+ 
+-        <div className="mt-auto flex flex-wrap gap-2 pt-5">
+-          {MEVET_BEHANCE_URL && (
+-            <a
+-              href={MEVET_BEHANCE_URL}
+-              target="_blank"
+-              rel="noopener noreferrer"
+-              className="flex items-center gap-1.5 rounded-lg bg-[#0057ff] px-3.5 py-2 text-xs font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
+-            >
+-              <BehanceIcon className="h-4 w-4" />
+-              {t.projects.viewBehance}
+-            </a>
+-          )}
+-          <span className="flex items-center gap-1.5 rounded-lg border border-ink-300 px-3.5 py-2 text-xs font-semibold text-ink-500 dark:border-ink-700 dark:text-ink-400">
+-            <Lock className="h-3.5 w-3.5" />
+-            {lang === "ar" ? "مشروع تجاري — الكود خاص" : "Commercial project — private code"}
+-          </span>
++            <p className="mt-4 text-xs font-semibold text-ink-700 dark:text-ink-300">
++              {t.projects.stackLabel}
++            </p>
++            <div className="mt-2 flex flex-wrap gap-1.5">
++              {item.tags.map((tag) => (
++                <span
++                  key={tag}
++                  className="rounded-full border border-ink-200 bg-ink-50 px-2 py-0.5 text-[0.65rem] font-medium text-ink-600 dark:border-ink-700 dark:bg-ink-800/50 dark:text-ink-400"
++                >
++                  {tag}
++                </span>
++              ))}
++            </div>
++
++            {MEVET_BEHANCE_URL && (
++              <div className="pt-5">
++                <a
++                  href={MEVET_BEHANCE_URL}
++                  target="_blank"
++                  rel="noopener noreferrer"
++                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0057ff] px-3.5 py-2 text-xs font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
++                >
++                  <BehanceIcon className="h-4 w-4" />
++                  {t.projects.viewBehance}
++                </a>
++              </div>
++            )}
++          </div>
+         </div>
+       </div>
+-    </div>
++    </div>,
++    document.body,
+   );
+ }
+ 
+@@ -301,11 +352,6 @@ export default function Projects() {
+         </div>
+ 
+         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+-          <div className="sm:col-span-2 lg:col-span-3">
+-            <Reveal variant="scale">
+-              <FeaturedProject />
+-            </Reveal>
+-          </div>
+           {projects.map((p, i) => (
+             <ProjectCard key={p.id} project={p} index={i} />
+           ))}
+diff --git a/src/components/ImageStack.tsx b/src/components/ImageStack.tsx
+index 14392d0..2ef4bee 100644
+--- a/src/components/ImageStack.tsx
++++ b/src/components/ImageStack.tsx
+@@ -70,7 +70,7 @@ export default function ImageStack({ images, prevLabel, nextLabel, isRTL }: Prop
+   };
+ 
+   return (
+-    <div className="select-none px-5 pb-10 pt-12 sm:px-8">
++    <div className="select-none px-4 pb-6 pt-10 sm:px-8">
+       <div
+         className="relative aspect-[16/10] w-full touch-pan-y"
+         onPointerDown={(e) => (startX.current = e.clientX)}
+@@ -85,7 +85,7 @@ export default function ImageStack({ images, prevLabel, nextLabel, isRTL }: Prop
+         {images.map((img, i) => (
+           <div
+             key={img.src}
+-            className="absolute inset-0 cursor-pointer overflow-hidden rounded-xl border border-white/20 bg-ink-900 shadow-2xl shadow-black/30 will-change-transform"
++            className="absolute inset-0 cursor-pointer overflow-hidden rounded-xl border border-ink-200 bg-ink-900 shadow-xl shadow-black/20 dark:border-white/10 will-change-transform"
+             style={{
+               ...cardStyle(i),
+               transition:
+@@ -110,7 +110,7 @@ export default function ImageStack({ images, prevLabel, nextLabel, isRTL }: Prop
+             type="button"
+             onClick={prev}
+             aria-label={prevLabel}
+-            className="rounded-full border border-white/30 bg-white/10 p-1.5 text-white transition hover:bg-white/25"
++            className="rounded-full border border-ink-300 bg-white/60 p-1.5 text-ink-700 transition hover:bg-ink-100 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+           >
+             {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+           </button>
+@@ -122,7 +122,7 @@ export default function ImageStack({ images, prevLabel, nextLabel, isRTL }: Prop
+                 onClick={() => setActive(i)}
+                 aria-label={`${i + 1} / ${n}`}
+                 className={`h-1.5 rounded-full transition-all ${
+-                  i === active ? "w-5 bg-white" : "w-1.5 bg-white/40 hover:bg-white/70"
++                  i === active ? "w-5 bg-brand-500" : "w-1.5 bg-ink-300 hover:bg-ink-400 dark:bg-white/30 dark:hover:bg-white/60"
+                 }`}
+               />
+             ))}
+@@ -131,11 +131,11 @@ export default function ImageStack({ images, prevLabel, nextLabel, isRTL }: Prop
+             type="button"
+             onClick={next}
+             aria-label={nextLabel}
+-            className="rounded-full border border-white/30 bg-white/10 p-1.5 text-white transition hover:bg-white/25"
++            className="rounded-full border border-ink-300 bg-white/60 p-1.5 text-ink-700 transition hover:bg-ink-100 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+           >
+             {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+           </button>
+-          <span className="ms-1 text-[0.7rem] tabular-nums text-white/70">
++          <span className="ms-1 text-[0.7rem] tabular-nums text-ink-500 dark:text-ink-400">
+             {active + 1}/{n}
+           </span>
+         </div>
+diff --git a/src/i18n/translations.ts b/src/i18n/translations.ts
+index 9196525..6fbe7cd 100644
+--- a/src/i18n/translations.ts
++++ b/src/i18n/translations.ts
+@@ -89,13 +89,14 @@ p3: 'I continuously strive to enhance my technical skills, write clean and maint
+       problemLabel: 'The Problem',
+       solutionLabel: 'The Solution',
+       stackLabel: 'Tech Stack',
+-      featured: 'Featured Project',
++      viewDetails: 'View Details',
++      close: 'Close',
+       prev: 'Previous image',
+       next: 'Next image',
+       items: {
+         mevet: {
+           name: 'MeVet',
+-          type: 'Veterinary Distribution Management — Field Sales + Owner Dashboard',
++          type: 'Veterinary Distribution App',
+           desc: 'Two apps in one for a veterinary medicine distributor serving pharmacies, clinics and farms: a fast one-handed app for field reps, and a separate owner dashboard with its own permissions. Smart invoices, collections, returns and live van stock, with no paperwork.',
+           problem: 'The company’s reps worked in the field with scattered manual tools. Invoices were handwritten with wrong totals and discounts, customer balances and statements were unclear, van stock was unknown, visits were unplanned, and the owner got reports late with data spread across WhatsApp and notebooks.',
+           solution: 'One system connecting the field to the office. Reps get daily route planning with progress, smart invoices that are shared or printed as PDF instantly, collections via Cash / Vodafone Cash / InstaPay with account statements, returns linked to the original invoice, and live van inventory. The owner gets daily, weekly and monthly reports, expenses, and rep performance. Each rep’s data is isolated with Row Level Security.',
+@@ -253,13 +254,14 @@ p3: 'I continuously strive to enhance my technical skills, write clean and maint
+       problemLabel: 'المشكلة',
+       solutionLabel: 'الحل',
+       stackLabel: 'التقنيات المستخدمة',
+-      featured: 'مشروع مميز',
++      viewDetails: 'عرض التفاصيل',
++      close: 'إغلاق',
+       prev: 'الصورة السابقة',
+       next: 'الصورة التالية',
+       items: {
+         mevet: {
+           name: 'MeVet',
+-          type: 'إدارة وتوزيع الأدوية البيطرية — تطبيق مناديب + لوحة مالك',
++          type: 'تطبيق توزيع أدوية بيطرية',
+           desc: 'تطبيقان في تطبيق لشركة توزيع أدوية بيطرية تخدم صيدليات وعيادات ومزارع: واجهة سريعة للمندوب بإيد واحدة، ولوحة إدارة للمالك بصلاحيات منفصلة. فواتير ذكية وتحصيلات ومرتجعات ومخزون سيارة لحظي، بدون ورق.',
+           problem: 'مناديب الشركة شغالين في الميدان بأدوات يدوية مشتتة: فواتير بتتكتب باليد والخصومات والإجماليات بتتحسب غلط، مفيش رصيد لحظي للعميل ولا كشف حساب، مخزون سيارة المندوب مجهول، الزيارات عشوائية، والمالك بيستلم التقارير متأخرة والبيانات موزعة على واتساب وكراسات.',
+           solution: 'منظومة واحدة تربط الميدان بالمكتب. المندوب عنده خط سير يومي بنسبة إنجاز، وفاتورة ذكية بتتشارك أو بتتطبع PDF فوراً، وتحصيل كاش وفودافون كاش وإنستاباي مع كشف حساب، ومرتجعات مربوطة بالفاتورة الأصلية، ومخزون عربية لحظي. والمالك عنده تقارير يومية وأسبوعية وشهرية ومصروفات وأداء كل مندوب. وبيانات كل مندوب معزولة بـ Row Level Security.',

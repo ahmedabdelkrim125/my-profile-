@@ -2,12 +2,10 @@ interface IconProps { className?: string }
 
 export function FlutterLogo({ className = 'h-6 w-6' }: IconProps) {
   return (
-    <svg className={className} viewBox="0 0 256 317" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid">
-      <path d="M157.65 0H248.5L97.34 151.16 6.5 60.33z" fill="#54C5F8"/>
-      <path d="M157.65 155.16H248.5L148.83 254.83l-45.67-45.66z" fill="#54C5F8"/>
-      <path d="M103.16 209.17l45.67 45.66-45.67 45.67-45.67-45.67z" fill="#01579B"/>
-      <path d="M57.49 254.83l45.67 45.67H12.82l-6.32-6.32z" fill="#29B6F6" opacity=".8"/>
-      <path d="M103.16 209.17l45.67 45.66H103.16l-45.67-45.66z" fill="#29B6F6"/>
+    <svg className={className} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-label="Flutter">
+      <path d="M14.314 0L2.3 12 6 15.7 21.684.013h-7.357z" fill="#54C5F8" />
+      <path d="M14.328 11.072 7.857 17.53l6.47 6.47H21.7l-6.46-6.468 6.46-6.46h-7.37z" fill="#01579B" />
+      <path d="M7.857 17.53 11.09 20.76l3.237-3.23-3.237-3.23z" fill="#29B6F6" opacity=".85" />
     </svg>
   );
 }

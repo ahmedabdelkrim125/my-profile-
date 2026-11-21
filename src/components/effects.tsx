@@ -1,49 +1,57 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FlutterLogo, DartLogo, FirebaseLogo, GitLogo, FigmaLogo } from '@/components/TechIcons';
 
-/* ─── Custom Cursor ─── */
+/* ─── Custom Cursor (fine pointers only; rAF runs only while the ring is catching up) ─── */
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
     let raf = 0;
+    let running = false;
     let mx = 0, my = 0, rx = 0, ry = 0;
+
+    const tick = () => {
+      rx += (mx - rx) * 0.2;
+      ry += (my - ry) * 0.2;
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
+      }
+      if (Math.abs(mx - rx) > 0.1 || Math.abs(my - ry) > 0.1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        running = false;
+      }
+    };
 
     const onMove = (e: MouseEvent) => {
       mx = e.clientX;
       my = e.clientY;
       if (dotRef.current) {
-        dotRef.current.style.transform = `translate(${mx}px, ${my}px) translate(-50%, -50%)`;
+        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0) translate(-50%, -50%)`;
+      }
+      if (!running) {
+        running = true;
+        raf = requestAnimationFrame(tick);
       }
     };
 
     const onOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest('a, button, input, textarea, [data-hover]')) {
+      if ((e.target as HTMLElement).closest('a, button, input, textarea, [data-hover]')) {
         ringRef.current?.classList.add('hovering');
       }
     };
     const onOut = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest('a, button, input, textarea, [data-hover]')) {
+      if ((e.target as HTMLElement).closest('a, button, input, textarea, [data-hover]')) {
         ringRef.current?.classList.remove('hovering');
       }
     };
 
-    const animate = () => {
-      rx += (mx - rx) * 0.15;
-      ry += (my - ry) * 0.15;
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
-      }
-      raf = requestAnimationFrame(animate);
-    };
-    animate();
-
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseover', onOver);
-    window.addEventListener('mouseout', onOut);
+    window.addEventListener('mousemove', onMove, { passive: true });
+    window.addEventListener('mouseover', onOver, { passive: true });
+    window.addEventListener('mouseout', onOut, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('mousemove', onMove);
@@ -54,8 +62,8 @@ export function CustomCursor() {
 
   return (
     <>
-      <div ref={dotRef} className="cursor-dot gpu" />
-      <div ref={ringRef} className="cursor-ring gpu" />
+      <div ref={dotRef} className="cursor-dot" />
+      <div ref={ringRef} className="cursor-ring" />
     </>
   );
 }
@@ -67,19 +75,27 @@ export function Spotlight() {
   useEffect(() => {
     const section = document.getElementById('home');
     if (!section) return;
+    let raf = 0;
     const onMove = (e: MouseEvent) => {
-      const rect = section.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-      if (ref.current) {
-        ref.current.style.background = `radial-gradient(600px circle at ${x}% ${y}%, rgba(6,182,212,0.08), transparent 40%)`;
-      }
+      cancelAnimationFrame(raf);
+      const { clientX, clientY } = e;
+      raf = requestAnimationFrame(() => {
+        const rect = section.getBoundingClientRect();
+        const x = ((clientX - rect.left) / rect.width) * 100;
+        const y = ((clientY - rect.top) / rect.height) * 100;
+        if (ref.current) {
+          ref.current.style.background = `radial-gradient(600px circle at ${x}% ${y}%, rgba(6,182,212,0.08), transparent 40%)`;
+        }
+      });
     };
-    section.addEventListener('mousemove', onMove);
-    return () => section.removeEventListener('mousemove', onMove);
+    section.addEventListener('mousemove', onMove, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      section.removeEventListener('mousemove', onMove);
+    };
   }, []);
 
-  return <div ref={ref} className="pointer-events-none absolute inset-0 z-0 transition-all duration-300" />;
+  return <div ref={ref} className="pointer-events-none absolute inset-0 z-0" />;
 }
 
 /* ─── Parallax wrapper ─── */
@@ -193,23 +209,33 @@ export function PulseRings() {
   );
 }
 
-/* ─── Scroll Progress Bar ─── */
+/* ─── Scroll Progress Bar (no React re-render per scroll) ─── */
 export function ScrollProgress() {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onScroll = () => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
       const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (scrollHeight > 0) setProgress((window.scrollY / scrollHeight) * 100);
+      const p = scrollHeight > 0 ? Math.min(window.scrollY / scrollHeight, 1) : 0;
+      if (barRef.current) barRef.current.style.transform = `scaleX(${p})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
   return (
-    <div className="fixed top-0 inset-x-0 z-[60] h-0.5 bg-transparent">
+    <div className="pointer-events-none fixed top-0 inset-x-0 z-[60] h-0.5 bg-transparent">
       <div
-        className="h-full bg-gradient-to-r from-brand-400 via-brand-500 to-accent-500 transition-all duration-150 ease-out"
-        style={{ width: `${progress}%` }}
+        ref={barRef}
+        className="h-full origin-left bg-gradient-to-r from-brand-400 via-brand-500 to-accent-500 rtl:origin-right"
+        style={{ transform: 'scaleX(0)', willChange: 'transform' }}
       />
     </div>
   );
@@ -250,29 +276,37 @@ export function AnimatedCounter({ target, duration = 1500, suffix = '' }: { targ
   return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
 }
 
-/* ─── Tilt Card (3D mouse tilt with glare) ─── */
+/* ─── Tilt Card (3D mouse tilt with glare) — writes straight to the DOM, no re-renders ─── */
 export function useTilt<T extends HTMLElement>(maxTilt = 6) {
   const ref = useRef<T>(null);
-  const [transform, setTransform] = useState('');
-  const [glarePos, setGlarePos] = useState({ x: 50, y: 50 });
+  const raf = useRef(0);
 
   const handleMove = (e: React.MouseEvent) => {
     const el = ref.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const cx = rect.width / 2;
-    const cy = rect.height / 2;
-    const rotateX = ((y - cy) / cy) * -maxTilt;
-    const rotateY = ((x - cx) / cx) * maxTilt;
-    setTransform(`perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`);
-    setGlarePos({ x: (x / rect.width) * 100, y: (y / rect.height) * 100 });
+    const { clientX, clientY } = e;
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(() => {
+      const rect = el.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const rotateX = ((y - cy) / cy) * -maxTilt;
+      const rotateY = ((x - cx) / cx) * maxTilt;
+      el.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+      el.style.setProperty('--gx', `${(x / rect.width) * 100}%`);
+      el.style.setProperty('--gy', `${(y / rect.height) * 100}%`);
+    });
   };
   const handleLeave = () => {
-    setTransform('perspective(800px) rotateX(0deg) rotateY(0deg) scale(1)');
-    setGlarePos({ x: 50, y: 50 });
+    cancelAnimationFrame(raf.current);
+    const el = ref.current;
+    if (!el) return;
+    el.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) scale(1)';
+    el.style.setProperty('--gx', '50%');
+    el.style.setProperty('--gy', '50%');
   };
 
-  return { ref, transform, glarePos, handleMove, handleLeave };
+  return { ref, handleMove, handleLeave };
 }

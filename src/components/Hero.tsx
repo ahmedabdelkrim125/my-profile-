@@ -191,7 +191,7 @@
 //                   style={{ animation: 'floatY 6s ease-in-out infinite' }}
 //                 >
 //                   <img
-//                     src="/project-images/profile.png"
+//                     src="/project-images/profile.webp"
 //                     alt={t.hero.name}
 //                     className="h-full w-full object-cover"
 //                   />
@@ -256,7 +256,6 @@ import {
   Github,
   Linkedin,
   Facebook,
-  Eye,
   Hand,
   MapPin,
   Zap,
@@ -264,14 +263,12 @@ import {
 import { useApp } from "@/context/AppContext";
 import { Reveal } from "@/components/Reveal";
 import { FlutterLogo } from "@/components/TechIcons";
-import { getVisitorCount, trackVisitor } from "@/lib/supabase";
 import {
   Spotlight,
   OrbitingLogos,
   PulseRings,
   MorphBlob,
   MagneticButton,
-  AnimatedCounter,
   Parallax,
 } from "@/components/effects";
 
@@ -331,17 +328,7 @@ function CyclingTypewriter({
 
 export default function Hero() {
   const { t, lang } = useApp();
-  const [visitors, setVisitors] = useState<number | null>(null);
   const isAr = lang === "ar";
-
-  useEffect(() => {
-    trackVisitor({
-      user_agent: navigator.userAgent,
-      referrer: document.referrer || "direct",
-      language: navigator.language,
-    });
-    getVisitorCount().then(setVisitors);
-  }, []);
 
   const stats = [
     { value: t.hero.experience, label: t.hero.expLabel },
@@ -471,14 +458,6 @@ export default function Hero() {
                     </a>
                   ))}
                 </div>
-                {visitors !== null && visitors > 0 && (
-                  <div className="flex items-center gap-1.5 text-xs text-ink-500 dark:text-ink-400 animate-fade-in">
-                    <Eye className="h-3.5 w-3.5 animate-pulse" />
-                    <AnimatedCounter target={visitors} duration={2000} />
-                    <span className="opacity-60">·</span>
-                    <span>{isAr ? "زيارة" : "visits"}</span>
-                  </div>
-                )}
               </div>
             </Reveal>
           </div>
@@ -502,7 +481,7 @@ export default function Hero() {
                   style={{ animation: "floatY 6s ease-in-out infinite" }}
                 >
                   <img
-                    src={`${import.meta.env.BASE_URL}project-images/profile.png`}
+                    src={`${import.meta.env.BASE_URL}project-images/profile.webp`}
                     alt={t.hero.name}
                     className="h-full w-full object-cover"
                   />

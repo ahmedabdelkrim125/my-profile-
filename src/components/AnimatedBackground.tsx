@@ -27,7 +27,17 @@ export default function AnimatedBackground() {
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const particleCount = Math.min(Math.floor((width * height) / 30000), 35);
+    // Skip the canvas entirely on touch / small screens, and respect reduced motion
+    const lite =
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.innerWidth < 768 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (lite) {
+      canvas.style.display = 'none';
+      return;
+    }
+
+    const particleCount = Math.min(Math.floor((width * height) / 60000), 20);
     const particles: Particle[] = [];
 
     for (let i = 0; i < particleCount; i++) {
@@ -49,13 +59,18 @@ export default function AnimatedBackground() {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     };
-    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mousemove', onMove, { passive: true });
 
     let raf = 0;
     let time = 0;
 
-    const render = () => {
-      time += 0.002;
+    let last = 0;
+    const render = (now = 0) => {
+      raf = requestAnimationFrame(render);
+      // ~30fps is plenty for a soft background
+      if (now - last < 33) return;
+      last = now;
+      time += 0.004;
       const isDark = themeRef.current === 'dark';
       ctx.clearRect(0, 0, width, height);
 
@@ -98,22 +113,21 @@ export default function AnimatedBackground() {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 140) {
+          if (dist < 120) {
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
             ctx.strokeStyle = isDark
-              ? `rgba(34, 211, 238, ${(1 - dist / 140) * 0.1})`
-              : `rgba(8, 145, 178, ${(1 - dist / 140) * 0.05})`;
+              ? `rgba(34, 211, 238, ${(1 - dist / 120) * 0.1})`
+              : `rgba(8, 145, 178, ${(1 - dist / 120) * 0.05})`;
             ctx.lineWidth = 0.5;
             ctx.stroke();
           }
         }
       }
 
-      raf = requestAnimationFrame(render);
     };
-    render();
+    raf = requestAnimationFrame(render);
 
     const onResize = () => {
       width = canvas.width = window.innerWidth;

@@ -1,0 +1,311 @@
+diff --git a/src/components/Projects.tsx b/src/components/Projects.tsx
+index 6e5fc4b..dccd91c 100644
+--- a/src/components/Projects.tsx
++++ b/src/components/Projects.tsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useState } from "react";
+ import { createPortal } from "react-dom";
+-import { Github, ExternalLink, Award, Clock, Star, Lock, Layers, X } from "lucide-react";
++import { Github, ExternalLink, Award, Clock, Star, Lock, Layers, X, ArrowLeft, ArrowRight } from "lucide-react";
+ import { useApp } from "@/context/AppContext";
+ import { Reveal } from "@/components/Reveal";
+ import { useTilt } from "@/components/effects";
+@@ -202,13 +202,13 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
+           </div>
+         </div>
+       </div>
+-      {open && <MeVetModal onClose={() => setOpen(false)} />}
++      {open && <MeVetPage onClose={() => setOpen(false)} />}
+     </Reveal>
+   );
+ }
+ 
+ 
+-/* ─── MeVet: details modal with stacked image gallery ─── */
++/* ─── MeVet: full details page with stacked image gallery ─── */
+ // Put your Behance case-study URL here (button is hidden while empty)
+ const MEVET_BEHANCE_URL = "";
+ 
+@@ -224,7 +224,7 @@ function BehanceIcon({ className }: { className?: string }) {
+   );
+ }
+ 
+-function MeVetModal({ onClose }: { onClose: () => void }) {
++function MeVetPage({ onClose }: { onClose: () => void }) {
+   const { t, isRTL } = useApp();
+   const item = t.projects.items.mevet;
+ 
+@@ -239,93 +239,144 @@ function MeVetModal({ onClose }: { onClose: () => void }) {
+     };
+   }, [onClose]);
+ 
++  const Back = isRTL ? ArrowRight : ArrowLeft;
++
+   return createPortal(
+     <div
+-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
+-      onClick={(e) => {
+-        e.stopPropagation();
+-        if (e.target === e.currentTarget) onClose();
+-      }}
++      className="fixed inset-0 z-[100] overflow-y-auto bg-ink-50 dark:bg-ink-950"
++      onClick={(e) => e.stopPropagation()}
+       role="dialog"
+       aria-modal="true"
+       aria-label={item.name}
+       dir={isRTL ? "rtl" : "ltr"}
+     >
+-      <div className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl bg-white shadow-2xl dark:bg-ink-900">
+-        <button
+-          type="button"
+-          onClick={onClose}
+-          aria-label={t.projects.close}
+-          className="absolute end-3 top-3 z-10 rounded-full border border-ink-200 bg-white/90 p-1.5 text-ink-700 transition hover:bg-ink-100 dark:border-white/10 dark:bg-ink-800 dark:text-white"
+-        >
+-          <X className="h-4 w-4" />
+-        </button>
++      {/* Top bar */}
++      <div className="sticky top-0 z-20 border-b border-ink-200 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-ink-900/85">
++        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-8">
++          <button
++            type="button"
++            onClick={onClose}
++            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-ink-700 transition hover:bg-ink-100 dark:text-ink-200 dark:hover:bg-white/10"
++          >
++            <Back className="h-4 w-4" />
++            {t.projects.backLabel}
++          </button>
++          <span className="font-display text-base font-bold text-ink-900 dark:text-white">
++            {item.name}
++          </span>
++          <button
++            type="button"
++            onClick={onClose}
++            aria-label={t.projects.close}
++            className="rounded-full border border-ink-200 p-2 text-ink-700 transition hover:bg-ink-100 dark:border-white/10 dark:text-white dark:hover:bg-white/10"
++          >
++            <X className="h-4 w-4" />
++          </button>
++        </div>
++      </div>
++
++      <div className="mx-auto max-w-6xl px-5 pb-20 pt-10 sm:px-8">
++        {/* Title */}
++        <header className="mx-auto max-w-3xl text-center">
++          <p className="text-sm font-semibold text-brand-500">{item.type}</p>
++          <h1 className="mt-2 font-display text-4xl font-extrabold text-ink-900 dark:text-white sm:text-5xl">
++            {item.name}
++          </h1>
++          <p className="mt-4 text-lg leading-relaxed text-ink-600 dark:text-ink-300">
++            {item.desc}
++          </p>
++          {MEVET_BEHANCE_URL && (
++            <a
++              href={MEVET_BEHANCE_URL}
++              target="_blank"
++              rel="noopener noreferrer"
++              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0057ff] px-5 py-3 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
++            >
++              <BehanceIcon className="h-5 w-5" />
++              {t.projects.viewBehance}
++            </a>
++          )}
++        </header>
+ 
+-        <div className="grid items-center gap-2 lg:grid-cols-2">
++        {/* Big gallery */}
++        <div className="mx-auto mt-6 max-w-5xl">
+           <ImageStack
+             images={mevetImages.map((src, i) => ({ src, alt: `${item.name} ${i + 1}` }))}
+             prevLabel={t.projects.prev}
+             nextLabel={t.projects.next}
+             isRTL={isRTL}
+           />
++        </div>
+ 
+-          <div className="flex flex-col p-5 sm:p-7 lg:pe-10">
+-            <p className="text-xs font-medium text-brand-500">{item.type}</p>
+-            <h3 className="mt-1 font-display text-2xl font-extrabold text-ink-900 dark:text-white">
+-              {item.name}
+-            </h3>
+-            <p className="mt-2 text-sm leading-relaxed text-ink-600 dark:text-ink-400">
+-              {item.desc}
++        {/* Problem / Solution */}
++        <div className="mt-10 grid gap-5 md:grid-cols-2">
++          <section className="rounded-2xl border border-red-200 bg-red-50 p-6 sm:p-8 dark:border-red-500/20 dark:bg-red-500/10">
++            <h2 className="font-display text-2xl font-bold text-red-700 dark:text-red-400">
++              {t.projects.problemLabel}
++            </h2>
++            <p className="mt-3 text-base leading-loose text-ink-700 dark:text-ink-200 sm:text-lg">
++              {item.problem}
++            </p>
++          </section>
++          <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 sm:p-8 dark:border-emerald-500/20 dark:bg-emerald-500/10">
++            <h2 className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400">
++              {t.projects.solutionLabel}
++            </h2>
++            <p className="mt-3 text-base leading-loose text-ink-700 dark:text-ink-200 sm:text-lg">
++              {item.solution}
+             </p>
++          </section>
++        </div>
+ 
+-            <div className="mt-4 grid gap-3">
+-              <div className="rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-500/20 dark:bg-red-500/10">
+-                <p className="text-xs font-bold text-red-700 dark:text-red-400">
+-                  {t.projects.problemLabel}
+-                </p>
+-                <p className="mt-1 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
+-                  {item.problem}
+-                </p>
+-              </div>
+-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-500/20 dark:bg-emerald-500/10">
+-                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+-                  {t.projects.solutionLabel}
+-                </p>
+-                <p className="mt-1 text-xs leading-relaxed text-ink-700 dark:text-ink-300">
+-                  {item.solution}
++        {/* Key features */}
++        <section className="mt-14">
++          <h2 className="text-center font-display text-3xl font-extrabold text-ink-900 dark:text-white">
++            {t.projects.featuresLabel}
++          </h2>
++          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
++            {item.features.map((f, i) => (
++              <div
++                key={f.title}
++                className="rounded-2xl border border-ink-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5"
++              >
++                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500/10 font-display text-lg font-bold text-brand-500">
++                  {i + 1}
++                </span>
++                <h3 className="mt-4 text-lg font-bold text-ink-900 dark:text-white">{f.title}</h3>
++                <p className="mt-2 text-base leading-relaxed text-ink-600 dark:text-ink-300">
++                  {f.desc}
+                 </p>
+               </div>
+-            </div>
+-
+-            <p className="mt-4 text-xs font-semibold text-ink-700 dark:text-ink-300">
+-              {t.projects.stackLabel}
+-            </p>
+-            <div className="mt-2 flex flex-wrap gap-1.5">
+-              {item.tags.map((tag) => (
+-                <span
+-                  key={tag}
+-                  className="rounded-full border border-ink-200 bg-ink-50 px-2 py-0.5 text-[0.65rem] font-medium text-ink-600 dark:border-ink-700 dark:bg-ink-800/50 dark:text-ink-400"
+-                >
+-                  {tag}
+-                </span>
+-              ))}
+-            </div>
++            ))}
++          </div>
++        </section>
+ 
+-            {MEVET_BEHANCE_URL && (
+-              <div className="pt-5">
+-                <a
+-                  href={MEVET_BEHANCE_URL}
+-                  target="_blank"
+-                  rel="noopener noreferrer"
+-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0057ff] px-3.5 py-2 text-xs font-semibold text-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
+-                >
+-                  <BehanceIcon className="h-4 w-4" />
+-                  {t.projects.viewBehance}
+-                </a>
++        {/* Tech stack */}
++        <section className="mt-14">
++          <h2 className="text-center font-display text-3xl font-extrabold text-ink-900 dark:text-white">
++            {t.projects.stackLabel}
++          </h2>
++          <div className="mt-8 grid gap-4 md:grid-cols-2">
++            {item.stackGroups.map((g) => (
++              <div
++                key={g.title}
++                className="rounded-2xl border border-ink-200 bg-white p-6 dark:border-white/10 dark:bg-white/5"
++              >
++                <h3 className="text-base font-bold text-brand-500">{g.title}</h3>
++                <div className="mt-3 flex flex-wrap gap-2">
++                  {g.items.map((tag) => (
++                    <span
++                      key={tag}
++                      className="rounded-full border border-ink-200 bg-ink-50 px-3.5 py-1.5 text-sm font-medium text-ink-700 dark:border-ink-700 dark:bg-ink-800/60 dark:text-ink-200"
++                    >
++                      {tag}
++                    </span>
++                  ))}
++                </div>
+               </div>
+-            )}
++            ))}
+           </div>
+-        </div>
++        </section>
+       </div>
+     </div>,
+     document.body,
+diff --git a/src/i18n/translations.ts b/src/i18n/translations.ts
+index 6fbe7cd..2195e1d 100644
+--- a/src/i18n/translations.ts
++++ b/src/i18n/translations.ts
+@@ -91,6 +91,8 @@ p3: 'I continuously strive to enhance my technical skills, write clean and maint
+       stackLabel: 'Tech Stack',
+       viewDetails: 'View Details',
+       close: 'Close',
++      backLabel: 'Back to projects',
++      featuresLabel: 'Key Features',
+       prev: 'Previous image',
+       next: 'Next image',
+       items: {
+@@ -100,6 +102,20 @@ p3: 'I continuously strive to enhance my technical skills, write clean and maint
+           desc: 'Two apps in one for a veterinary medicine distributor serving pharmacies, clinics and farms: a fast one-handed app for field reps, and a separate owner dashboard with its own permissions. Smart invoices, collections, returns and live van stock, with no paperwork.',
+           problem: 'The company’s reps worked in the field with scattered manual tools. Invoices were handwritten with wrong totals and discounts, customer balances and statements were unclear, van stock was unknown, visits were unplanned, and the owner got reports late with data spread across WhatsApp and notebooks.',
+           solution: 'One system connecting the field to the office. Reps get daily route planning with progress, smart invoices that are shared or printed as PDF instantly, collections via Cash / Vodafone Cash / InstaPay with account statements, returns linked to the original invoice, and live van inventory. The owner gets daily, weekly and monthly reports, expenses, and rep performance. Each rep’s data is isolated with Row Level Security.',
++          features: [
++            { title: 'Daily Route & Weekly Planning', desc: 'Today’s visits with a progress percentage and smart ordering of customers.' },
++            { title: 'Smart Invoice', desc: 'Products and discounts calculated automatically, then shared or printed as PDF instantly.' },
++            { title: 'Collections & Debts', desc: 'Cash, Vodafone Cash and InstaPay, with a live account statement for every customer.' },
++            { title: 'Returns', desc: 'Every return is linked to its original invoice and adjusts the customer balance.' },
++            { title: 'Van Inventory', desc: 'Live quantities per item and a full movement log for every rep’s vehicle.' },
++            { title: 'Owner Reports', desc: 'Daily, weekly and monthly reports with expenses, balances and rep performance.' },
++          ],
++          stackGroups: [
++            { title: 'Presentation', items: ['Flutter 3', 'Bloc / Cubit', 'fl_chart', 'Skeletonizer', 'RTL'] },
++            { title: 'Domain & DI', items: ['Clean Architecture', 'Feature-first', 'Equatable', 'get_it'] },
++            { title: 'Backend · Supabase', items: ['PostgreSQL', 'Auth', 'Row Level Security', 'Realtime', 'Edge Functions'] },
++            { title: 'Services', items: ['Firebase FCM', 'Sentry', 'Geolocator', 'PDF + Printing', 'Share Plus', 'Secure Storage', 'Connectivity'] },
++          ],
+           tags: ['Flutter', 'Dart', 'Supabase', 'PostgreSQL', 'Row Level Security', 'Realtime', 'Edge Functions', 'Bloc / Cubit', 'Clean Architecture', 'get_it', 'Firebase FCM', 'Sentry', 'PDF & Printing', 'Geolocator', 'fl_chart', 'RTL'],
+         },
+         alamashi: {
+@@ -256,6 +272,8 @@ p3: 'I continuously strive to enhance my technical skills, write clean and maint
+       stackLabel: 'التقنيات المستخدمة',
+       viewDetails: 'عرض التفاصيل',
+       close: 'إغلاق',
++      backLabel: 'العودة للمشاريع',
++      featuresLabel: 'أهم المميزات',
+       prev: 'الصورة السابقة',
+       next: 'الصورة التالية',
+       items: {
+@@ -265,6 +283,20 @@ p3: 'I continuously strive to enhance my technical skills, write clean and maint
+           desc: 'تطبيقان في تطبيق لشركة توزيع أدوية بيطرية تخدم صيدليات وعيادات ومزارع: واجهة سريعة للمندوب بإيد واحدة، ولوحة إدارة للمالك بصلاحيات منفصلة. فواتير ذكية وتحصيلات ومرتجعات ومخزون سيارة لحظي، بدون ورق.',
+           problem: 'مناديب الشركة شغالين في الميدان بأدوات يدوية مشتتة: فواتير بتتكتب باليد والخصومات والإجماليات بتتحسب غلط، مفيش رصيد لحظي للعميل ولا كشف حساب، مخزون سيارة المندوب مجهول، الزيارات عشوائية، والمالك بيستلم التقارير متأخرة والبيانات موزعة على واتساب وكراسات.',
+           solution: 'منظومة واحدة تربط الميدان بالمكتب. المندوب عنده خط سير يومي بنسبة إنجاز، وفاتورة ذكية بتتشارك أو بتتطبع PDF فوراً، وتحصيل كاش وفودافون كاش وإنستاباي مع كشف حساب، ومرتجعات مربوطة بالفاتورة الأصلية، ومخزون عربية لحظي. والمالك عنده تقارير يومية وأسبوعية وشهرية ومصروفات وأداء كل مندوب. وبيانات كل مندوب معزولة بـ Row Level Security.',
++          features: [
++            { title: 'خط اليوم والتخطيط الأسبوعي', desc: 'زيارات اليوم بنسبة إنجاز وترتيب ذكي للعملاء.' },
++            { title: 'فاتورة ذكية', desc: 'حساب المنتجات والخصومات تلقائياً، ثم مشاركة الفاتورة أو طباعتها PDF فوراً.' },
++            { title: 'تحصيل ومديونيات', desc: 'كاش وفودافون كاش وإنستاباي مع كشف حساب لحظي لكل عميل.' },
++            { title: 'مرتجعات', desc: 'ربط كل مرتجع بالفاتورة الأصلية وتعديل رصيد العميل.' },
++            { title: 'مخزون العربية', desc: 'كميات لحظية لكل صنف وسجل حركة كامل لسيارة كل مندوب.' },
++            { title: 'تقارير للمالك', desc: 'تقارير يومية وأسبوعية وشهرية مع المصروفات والأرصدة وأداء المناديب.' },
++          ],
++          stackGroups: [
++            { title: 'الواجهة', items: ['Flutter 3', 'Bloc / Cubit', 'fl_chart', 'Skeletonizer', 'RTL'] },
++            { title: 'المنطق والـ DI', items: ['Clean Architecture', 'Feature-first', 'Equatable', 'get_it'] },
++            { title: 'الباك-إند · Supabase', items: ['PostgreSQL', 'Auth', 'Row Level Security', 'Realtime', 'Edge Functions'] },
++            { title: 'الخدمات', items: ['Firebase FCM', 'Sentry', 'Geolocator', 'PDF + Printing', 'Share Plus', 'Secure Storage', 'Connectivity'] },
++          ],
+           tags: ['Flutter', 'Dart', 'Supabase', 'PostgreSQL', 'Row Level Security', 'Realtime', 'Edge Functions', 'Bloc / Cubit', 'Clean Architecture', 'get_it', 'Firebase FCM', 'Sentry', 'PDF & Printing', 'Geolocator', 'fl_chart', 'RTL'],
+         },
+         alamashi: {

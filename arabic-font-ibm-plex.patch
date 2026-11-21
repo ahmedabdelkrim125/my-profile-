@@ -1,0 +1,60 @@
+diff --git a/index.html b/index.html
+index 502e3b4..5f59828 100644
+--- a/index.html
++++ b/index.html
+@@ -10,7 +10,7 @@
+     <meta property="og:image" content="/images/693686976_2115898348978891_6234216327585924482_n.jpg" />
+     <link rel="preconnect" href="https://fonts.googleapis.com" />
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet" />
++    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+   </head>
+   <body>
+     <div id="root"></div>
+diff --git a/src/index.css b/src/index.css
+index 1bc7185..701ca89 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -9,7 +9,7 @@
+ 
+   body {
+     @apply bg-ink-50 text-ink-700 antialiased;
+-    font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, sans-serif;
++    font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+     transition: background-color 0.5s ease, color 0.5s ease;
+     overflow-x: hidden;
+   }
+@@ -19,11 +19,12 @@
+   }
+ 
+   html[dir='rtl'] body {
+-    font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
++    font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+   }
+ 
+-  html[dir='rtl'] .font-display {
+-    font-family: 'Tajawal', 'Cairo', sans-serif;
++  html[dir='rtl'] .font-display,
++  html[dir='rtl'] .font-sans {
++    font-family: 'IBM Plex Sans Arabic', sans-serif;
+   }
+ 
+   ::selection {
+diff --git a/tailwind.config.js b/tailwind.config.js
+index 922d0e6..81d729f 100644
+--- a/tailwind.config.js
++++ b/tailwind.config.js
+@@ -5,10 +5,9 @@ export default {
+   theme: {
+     extend: {
+       fontFamily: {
+-        sans: ['"Plus Jakarta Sans"', 'Cairo', 'system-ui', 'sans-serif'],
+-        display: ['Sora', 'Tajawal', 'sans-serif'],
+-        cairo: ['Cairo', 'sans-serif'],
+-        tajawal: ['Tajawal', 'sans-serif'],
++        sans: ['"Plus Jakarta Sans"', '"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
++        display: ['Sora', '"IBM Plex Sans Arabic"', 'sans-serif'],
++        arabic: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+       },
+       colors: {
+         ink: {
