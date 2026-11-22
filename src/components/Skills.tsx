@@ -1,12 +1,19 @@
-import { Boxes, GitBranch, Database, Cloud, Wrench, Layers, Smartphone, Palette, Code2 } from 'lucide-react';
+import {
+  Boxes, Database, Cloud, Layers, Smartphone, Palette, Code2,
+  Workflow, Webhook, Plug, Shapes, Network, Component, PanelsTopLeft,
+  MonitorSmartphone, Languages, Scaling, DatabaseZap,
+} from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { Reveal, useInView } from '@/components/Reveal';
-import { FlutterLogo, DartLogo, FirebaseLogo, GitLogo, FigmaLogo } from '@/components/TechIcons';
+import {
+  FlutterLogo, DartLogo, FirebaseLogo, GitLogo, FigmaLogo,
+  GitHubActionsLogo, FastlaneLogo, PostmanLogo,
+} from '@/components/TechIcons';
 
 interface SkillItem {
   key: string;
   level: number;
-  logo?: 'flutter' | 'dart' | 'firebase' | 'git' | 'figma';
+  logo?: 'flutter' | 'dart' | 'firebase' | 'git' | 'figma' | 'githubActions' | 'fastlane' | 'postman';
   icon?: typeof Code2;
 }
 
@@ -25,12 +32,12 @@ const skillGroups: { cat: 'core' | 'architecture' | 'firebase' | 'devops' | 'des
     cat: 'architecture',
     icon: Layers,
     items: [
-      { key: 'mvvm', level: 87, icon: Layers },
+      { key: 'mvvm', level: 87, icon: PanelsTopLeft },
       { key: 'cleanArch', level: 82, icon: Layers },
-      { key: 'bloc', level: 88, icon: Boxes },
-      { key: 'designPatterns', level: 80, icon: Boxes },
-      { key: 'ood', level: 82, icon: Boxes },
-      { key: 'repoPattern', level: 80, icon: Layers },
+      { key: 'bloc', level: 88, icon: Workflow },
+      { key: 'designPatterns', level: 80, icon: Shapes },
+      { key: 'ood', level: 82, icon: Component },
+      { key: 'repoPattern', level: 80, icon: DatabaseZap },
     ],
   },
   {
@@ -39,19 +46,19 @@ const skillGroups: { cat: 'core' | 'architecture' | 'firebase' | 'devops' | 'des
     items: [
       { key: 'firebaseAuth', level: 85, logo: 'firebase' },
       { key: 'firestore', level: 82, logo: 'firebase' },
-      { key: 'fcm', level: 80, icon: Database },
-      { key: 'restApi', level: 85, icon: Code2 },
-      { key: 'dio', level: 83, icon: Code2 },
-      { key: 'retrofit', level: 78, icon: Code2 },
+      { key: 'fcm', level: 80, logo: 'firebase' },
+      { key: 'restApi', level: 85, icon: Webhook },
+      { key: 'dio', level: 83, icon: Network },
+      { key: 'retrofit', level: 78, icon: Plug },
     ],
   },
   {
     cat: 'devops',
     icon: Cloud,
     items: [
-      { key: 'githubActions', level: 72, icon: Cloud },
-      { key: 'fastlane', level: 70, icon: Cloud },
-      { key: 'postman', level: 85, icon: Wrench },
+      { key: 'githubActions', level: 72, logo: 'githubActions' },
+      { key: 'fastlane', level: 70, logo: 'fastlane' },
+      { key: 'postman', level: 85, logo: 'postman' },
     ],
   },
   {
@@ -59,9 +66,9 @@ const skillGroups: { cat: 'core' | 'architecture' | 'firebase' | 'devops' | 'des
     icon: Palette,
     items: [
       { key: 'figma', level: 78, logo: 'figma' },
-      { key: 'responsive', level: 88, icon: Smartphone },
-      { key: 'rtl', level: 90, icon: Palette },
-      { key: 'screenutil', level: 88, icon: Smartphone },
+      { key: 'responsive', level: 88, icon: MonitorSmartphone },
+      { key: 'rtl', level: 90, icon: Languages },
+      { key: 'screenutil', level: 88, icon: Scaling },
     ],
   },
 ];
@@ -73,6 +80,9 @@ function SkillLogo({ item }: { item: SkillItem }) {
   if (item.logo === 'firebase') return <FirebaseLogo className={cls} />;
   if (item.logo === 'git') return <GitLogo className={cls} />;
   if (item.logo === 'figma') return <FigmaLogo className={cls} />;
+  if (item.logo === 'githubActions') return <GitHubActionsLogo className={cls} />;
+  if (item.logo === 'fastlane') return <FastlaneLogo className={cls} />;
+  if (item.logo === 'postman') return <PostmanLogo className={cls} />;
   if (item.icon) {
     const Icon = item.icon;
     return <Icon className={`${cls} text-brand-500`} />;
